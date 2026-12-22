@@ -6691,6 +6691,14 @@ func (h *Hub) readPump(c *Client) {
 				sec = 30
 			}
 			fp := strings.TrimSpace(p.FilePath)
+			if fp != "" {
+				fp = filepath.Clean(fp)
+				bl := strings.ToLower(filepath.Base(fp))
+				if strings.ToLower(filepath.Ext(fp)) != ".txt" || bl == "config.txt" {
+					c.sendEvent("chat_error", map[string]string{"message": "Sunt permise doar fișiere .txt cu melodii (nu config.txt)."})
+					continue
+				}
+			}
 			h.mu.Lock()
 			h.autoTrackSec = sec
 			if fp != "" {
@@ -8126,12 +8134,22 @@ button:active{transform:translateY(0) scale(0.97)}
 .form{display:flex;gap:8px;padding:8px 12px 10px;background:rgba(10,15,28,0.94);backdrop-filter:blur(10px);border-top:1px solid rgba(0,200,255,0.25)}.form input{flex:1;border-radius:999px;padding:9px 15px}
 
 /* Right Sidebars */
-.side{width:320px;max-width:92vw;background:rgba(10,15,28,0.9);backdrop-filter:blur(12px);border-left:1px solid rgba(0,200,255,0.22);padding:12px;overflow-y:auto}
+.side{width:320px;max-width:92vw;min-width:0;box-sizing:border-box;background:rgba(10,15,28,0.9);backdrop-filter:blur(12px);border-left:1px solid rgba(0,200,255,0.22);padding:12px;overflow-y:auto;overflow-x:hidden}
 .side h3{margin:0 0 8px;font-size:.92rem;color:var(--neon-blue)}
 .side h4{margin:11px 0 6px;font-size:.78rem;color:var(--neon-gold);border-top:1px solid rgba(255,255,255,0.1);padding-top:8px}
-.ulist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
-.ulist li{display:flex;justify-content:space-between;align-items:center;gap:6px;background:rgba(20,28,50,0.88);border:1px solid rgba(0,200,255,0.16);padding:6px 10px;border-radius:14px;font-size:.8rem;transition:border-color .15s}
+.side .row{min-width:0}
+.side .row input{min-width:0;flex:1}
+.ulist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;width:100%}
+.ulist li{display:flex;flex-direction:column;align-items:stretch;gap:6px;width:100%;max-width:100%;box-sizing:border-box;overflow:hidden;background:rgba(20,28,50,0.88);border:1px solid rgba(0,200,255,0.16);padding:8px 10px;border-radius:14px;font-size:.8rem;transition:border-color .15s}
 .ulist li:hover{border-color:rgba(0,245,155,0.5)}
+.ulist .u-top{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;width:100%}
+.ulist .u-ident{display:flex;align-items:center;gap:5px;min-width:0;flex:1;overflow:hidden}
+.ulist .u-ident .av-img{margin-right:2px;flex-shrink:0}
+.ulist .u-name{font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ulist .u-actions{display:flex;align-items:center;gap:4px;flex-shrink:0}
+.ulist .u-actions .badge{white-space:nowrap}
+.ulist .u-badges{display:flex;flex-wrap:wrap;align-items:center;gap:4px;width:100%}
+.ulist .u-badges .top-pill,.ulist .u-badges .tenure-pill,.ulist .u-badges .act-pill,.ulist .u-badges .ach-pill,.ulist .u-badges .delegated-pill,.ulist .tag-quick-btn{margin-left:0}
 .led-signal{width:10px;height:10px;border-radius:50%;background:#ff2a5f;box-shadow:0 0 12px #ff2a5f,0 0 20px #ff2a5f;display:inline-block;animation:blinkLed .6s infinite alternate}
 @keyframes blinkLed{from{opacity:.35;transform:scale(.85)}to{opacity:1;transform:scale(1.25)}}
 
@@ -8968,7 +8986,7 @@ function openTopSongsModal(){
     bar.innerHTML = '<button id="tsOpenWinBtn" class="btn-p btn-xs" type="button">🪟 Deschide Fereastră Separată (Nume Ascultători)</button>'
       + '<a href="/api/music-prefs/csv?kind=voted" class="btn-ok btn-xs" style="text-decoration:none">📥 Export CSV</a>'
       + (canMod() ? '<button id="tsSaveNowBtn" class="btn-w btn-xs" type="button">💾 Salvează acum în dosar</button>' : '');
-    bar.querySelector('#tsOpenWinBtn').onclick = () => window.open('/voted-songs', '_blank');
+    bar.querySelector('#tsOpenWinBtn').onclick = () => { try{sessionStorage.setItem('haimana_audit_secret', lastSecretUsed||'');}catch(_){} window.open('/voted-songs', '_blank'); };
     const tsBtn = bar.querySelector('#tsSaveNowBtn');
     if(tsBtn) tsBtn.onclick = async () => {
       const r = await fetch('/api/music-prefs/export-now', {method:'POST', headers:{'X-Staff-Secret': lastSecretUsed || ''}});
@@ -11481,9 +11499,9 @@ document.getElementById('openPrefsBtn').onclick = () => {
     bar.innerHTML = '<button id="prOpenWinBtn" class="btn-p btn-xs" type="button">🪟 Deschide Fereastră Separată (Preferințe & Cereri)</button>'
       + '<a href="/api/music-prefs/csv?kind=prefs" class="btn-ok btn-xs" style="text-decoration:none">📥 Export CSV</a>'
       + '<button id="prSaveNowBtn" class="btn-w btn-xs" type="button">💾 Salvează acum în dosar</button>';
-    bar.querySelector('#prOpenWinBtn').onclick = () => window.open('/preferences-window', '_blank');
+    bar.querySelector('#prOpenWinBtn').onclick = () => { try{sessionStorage.setItem('haimana_audit_secret', lastSecretUsed||'');}catch(_){} window.open('/preferences-window', '_blank'); };
     bar.querySelector('#prSaveNowBtn').onclick = async () => {
-      const r = await fetch('/api/music-prefs/export-now', {method:'POST'});
+      const r = await fetch('/api/music-prefs/export-now', {method:'POST', headers:{'X-Staff-Secret': lastSecretUsed || ''}});
       const j = await r.json();
       showAlert(j.ok ? ('💾 Salvat în dosarul „melodii votate si preferinte”!') : (j.error || 'Eroare'));
     };
@@ -12218,10 +12236,10 @@ function handleWSMessage(ev){
     uList.innerHTML = '';
     list.forEach(u => {
       const li = document.createElement('li');
-      const left = document.createElement('div');
-      left.style.display = 'flex';
-      left.style.alignItems = 'center';
-      left.style.gap = '6px';
+      const topRow = document.createElement('div');
+      topRow.className = 'u-top';
+      const ident = document.createElement('div');
+      ident.className = 'u-ident';
 
       if(canMod() && u.bad_alert){
         const led = document.createElement('span');
@@ -12231,79 +12249,30 @@ function handleWSMessage(ev){
           ev.stopPropagation();
           openBadInventory(u.username, u.session_at);
         };
-        left.appendChild(led);
+        ident.appendChild(led);
       }
 
-      left.appendChild(makeAvatarImg(u.username));
+      ident.appendChild(makeAvatarImg(u.username));
       const ns = document.createElement('span');
+      ns.className = 'u-name';
       ns.textContent = u.username + (u.bad_count > 0 && canMod() ? ' (' + u.bad_count + ')' : '');
-      ns.title = 'Ține apăsat 2 secunde pentru @tag';
-      left.appendChild(ns);
-      attachLongPressTag(li, u.username);
-      if(canMod() && u.has_pending_req){
-        const rqBadge = document.createElement('button');
-        rqBadge.type = 'button';
-        rqBadge.className = 'req-pill';
-        rqBadge.style.fontSize = '.62rem';
-        rqBadge.style.padding = '1px 6px';
-        rqBadge.textContent = '🙋 Solicită';
-        rqBadge.onclick = (ev) => {
-          ev.stopPropagation();
-          tInput.value = u.username;
-          document.getElementById('openVaultBtn').click();
-        };
-        left.appendChild(rqBadge);
-      }
-      if(u.can_manage_admins){
-        const dp = document.createElement('span');
-        dp.className = 'delegated-pill';
-        dp.textContent = '🔑 Delegat';
-        dp.title = 'Delegat de Fondator să administreze Admini';
-        left.appendChild(dp);
-      }
-      if(u.top_rank){
-        const tp = document.createElement('span');
-        tp.className = 'top-pill top-' + u.top_rank;
-        tp.textContent = u.top_rank === 1 ? '👑 #1' : u.top_rank === 2 ? '🥈 #2' : '🥉 #3';
-        tp.title = u.top_label || 'Câștigător săptămânal';
-        left.appendChild(tp);
-      }
-      if(u.member_tenure){
-        const ten = document.createElement('span');
-        ten.className = 'tenure-pill';
-        ten.textContent = '📅 ' + u.member_tenure;
-        ten.title = 'Vechime pe chat';
-        left.appendChild(ten);
-      }
-      if(u.activity_badge){
-        const ab = document.createElement('span');
-        ab.className = 'act-pill';
-        ab.textContent = u.activity_badge;
-        ab.title = 'Insignă săptămânală (' + (u.activity_score || 0) + ' pct activitate)';
-        left.appendChild(ab);
-      }
+      ns.title = u.username + ' — Ține apăsat pentru @tag';
+      ident.appendChild(ns);
       if(u.is_birthday){
         const bd = document.createElement('span');
         bd.textContent = '🎂';
         bd.title = 'Azi este ziua de naștere!';
-        left.appendChild(bd);
+        bd.style.flexShrink = '0';
+        ident.appendChild(bd);
       }
-      if(Array.isArray(u.achievements) && u.achievements.length > 0){
-        const sp = document.createElement('span');
-        sp.className = 'ach-pill';
-        sp.textContent = u.achievements[0];
-        sp.title = 'Insigne fidelitate: ' + u.achievements.join(' • ');
-        left.appendChild(sp);
-      }
+      attachLongPressTag(li, u.username);
 
       const bg = document.createElement('span');
       bg.className = 'badge r-' + u.role;
       bg.textContent = rLabel(u.role);
 
       const rightWrap = document.createElement('div');
-      rightWrap.style.display = 'flex';
-      rightWrap.style.alignItems = 'center';
-      rightWrap.style.gap = '4px';
+      rightWrap.className = 'u-actions';
       const uProfBtn = document.createElement('button');
       uProfBtn.type = 'button';
       uProfBtn.className = 'btn-g btn-xs';
@@ -12318,7 +12287,63 @@ function handleWSMessage(ev){
       uTagBtn.title = 'Etichetează pe ' + u.username;
       uTagBtn.onclick = (ev) => { ev.stopPropagation(); insertUserTag(u.username); };
       rightWrap.append(uProfBtn, uTagBtn, bg);
-      li.append(left, rightWrap);
+      topRow.append(ident, rightWrap);
+      li.appendChild(topRow);
+
+      const badgesRow = document.createElement('div');
+      badgesRow.className = 'u-badges';
+      if(canMod() && u.has_pending_req){
+        const rqBadge = document.createElement('button');
+        rqBadge.type = 'button';
+        rqBadge.className = 'req-pill';
+        rqBadge.style.fontSize = '.62rem';
+        rqBadge.style.padding = '1px 6px';
+        rqBadge.textContent = '🙋 Solicită';
+        rqBadge.onclick = (ev) => {
+          ev.stopPropagation();
+          tInput.value = u.username;
+          document.getElementById('openVaultBtn').click();
+        };
+        badgesRow.appendChild(rqBadge);
+      }
+      if(u.can_manage_admins){
+        const dp = document.createElement('span');
+        dp.className = 'delegated-pill';
+        dp.textContent = '🔑 Delegat';
+        dp.title = 'Delegat de Fondator să administreze Admini';
+        badgesRow.appendChild(dp);
+      }
+      if(u.top_rank){
+        const tp = document.createElement('span');
+        tp.className = 'top-pill top-' + u.top_rank;
+        tp.textContent = u.top_rank === 1 ? '👑 #1' : u.top_rank === 2 ? '🥈 #2' : '🥉 #3';
+        tp.title = u.top_label || 'Câștigător săptămânal';
+        badgesRow.appendChild(tp);
+      }
+      if(u.member_tenure){
+        const ten = document.createElement('span');
+        ten.className = 'tenure-pill';
+        ten.textContent = '📅 ' + u.member_tenure;
+        ten.title = 'Vechime pe chat';
+        badgesRow.appendChild(ten);
+      }
+      if(u.activity_badge){
+        const ab = document.createElement('span');
+        ab.className = 'act-pill';
+        ab.textContent = u.activity_badge;
+        ab.title = 'Insignă săptămânală (' + (u.activity_score || 0) + ' pct activitate)';
+        badgesRow.appendChild(ab);
+      }
+      if(Array.isArray(u.achievements) && u.achievements.length > 0){
+        const sp = document.createElement('span');
+        sp.className = 'ach-pill';
+        sp.textContent = u.achievements[0];
+        sp.title = 'Insigne fidelitate: ' + u.achievements.join(' • ');
+        badgesRow.appendChild(sp);
+      }
+      if(badgesRow.children.length > 0){
+        li.appendChild(badgesRow);
+      }
 
       if(canMod()){
         li.style.cursor = 'pointer';
@@ -13340,7 +13365,7 @@ async function load(){
 }
 document.getElementById('qInp').addEventListener('input', drawDetails);
 document.getElementById('saveBtn').onclick = async () => {
-  const r = await fetch('/api/music-prefs/export-now', {method:'POST'});
+  const _sec = sessionStorage.getItem('haimana_audit_secret') || ''; const r = await fetch('/api/music-prefs/export-now', {method:'POST', headers:{'X-Staff-Secret': _sec}});
   const j = await r.json();
   alert(j.ok ? ('Salvat cu succes în: ' + j.folder) : (j.error || 'Eroare'));
 };
@@ -13433,7 +13458,7 @@ async function load(){
 }
 document.getElementById('qInp').addEventListener('input', draw);
 document.getElementById('saveBtn').onclick = async () => {
-  const r = await fetch('/api/music-prefs/export-now', {method:'POST'});
+  const _sec = sessionStorage.getItem('haimana_audit_secret') || ''; const r = await fetch('/api/music-prefs/export-now', {method:'POST', headers:{'X-Staff-Secret': _sec}});
   const j = await r.json();
   alert(j.ok ? ('Salvat cu succes în: ' + j.folder) : (j.error || 'Eroare'));
 };
